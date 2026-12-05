@@ -139,7 +139,7 @@ body.previewing #preview{display:block}
   <button class="btn ghost" id="bOpen" title="Open the case file of an earlier case (in Downloads, same name as its PDF, ending in &quot;case file&quot;) to correct or reprint it">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/></svg>Open case</button>
   <button class="btn ghost" id="bSave" title="Save this case to a case file in Downloads (also saved automatically when the PDF is made)">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg>Save case</button>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg>Save</button>
   <button class="btn primary" id="bGen" title="Checks every entry for mistakes, then shows the pages. The PDF is made on the next screen.">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>Check &amp; preview</button>
   <input type="file" id="fOpen" accept=".json,application/json" hidden>
@@ -311,7 +311,7 @@ function setPath(o,p,v){ const ks=p.split("."); let a=o; ks.slice(0,-1).forEach(
 let saveTimer;
 function persist(){
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(()=>{ try{ localStorage.setItem(KEY, JSON.stringify(S)); $("#saved").textContent = "Saved on this PC · " + new Date().toLocaleTimeString().slice(0,5); }catch(e){ $("#saved").textContent = "Could not autosave – use Save case"; } }, 300);
+  saveTimer = setTimeout(()=>{ try{ localStorage.setItem(KEY, JSON.stringify(S)); $("#saved").textContent = "Saved on this PC · " + new Date().toLocaleTimeString().slice(0,5); }catch(e){ $("#saved").textContent = "Could not autosave – use Save"; } }, 300);
 }
 
 /* ============ Form rendering ============ */
