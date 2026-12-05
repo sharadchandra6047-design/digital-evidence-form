@@ -140,8 +140,8 @@ body.previewing #preview{display:block}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/></svg>Open case</button>
   <button class="btn ghost" id="bSave" title="Save this case to a case file in Downloads (also saved automatically when the PDF is made)">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg>Save case</button>
-  <button class="btn primary" id="bGen">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M6 14h12v7H6z"/></svg>Check &amp; make PDF</button>
+  <button class="btn primary" id="bGen" title="Checks every entry for mistakes, then shows the pages. The PDF is made on the next screen.">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>Check &amp; preview</button>
   <input type="file" id="fOpen" accept=".json,application/json" hidden>
 </header>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -735,7 +735,7 @@ function showIssues(r){
   b.className = "issues err show";
   b.innerHTML = `<h3>${r.E.length?`${r.E.length} error(s) must be corrected`:"No errors"}${r.W.length?` · ${r.W.length} warning(s) to look at`:""}</h3>
     <ul>${r.E.map(x=>li(x,"e")).join("")}${r.W.map(x=>li(x,"w")).join("")}</ul>
-    <div class="row">${r.E.length?"":`<button class="btn primary small" id="bAnyway">Warnings checked – make PDF</button>`}
+    <div class="row">${r.E.length?"":`<button class="btn primary small" id="bAnyway">Warnings checked – show preview</button>`}
     <button class="btn line small" id="bHide">Close</button></div>`;
   b.scrollIntoView({behavior:"smooth",block:"start"});
 }
