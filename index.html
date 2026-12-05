@@ -83,6 +83,9 @@ table.tr textarea{min-height:52px}
 .issues a{color:inherit;text-decoration:underline;cursor:pointer}
 .issues .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .saved{font-size:12px;opacity:.85;min-width:90px;text-align:right}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:40;background:#0f172a;color:#fff;padding:12px 18px;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:min(92vw,680px);font-size:14px;line-height:1.45;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1;pointer-events:auto}
+.toast b{color:#fbbf24}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:600px){.topbar{position:static}.topbar h1{flex-basis:100%}.btn{padding:7px 10px}}
 
@@ -120,6 +123,7 @@ body.previewing #preview{display:block}
   body{background:#fff}
   body.previewing #preview{padding:0;background:#fff}
   #preview .pbar{display:none}
+  .toast{display:none}
   .page{margin:0;box-shadow:none;width:auto;min-height:0;page-break-after:always;break-after:page}
   .page:last-child{page-break-after:auto;break-after:auto}
 }
@@ -132,14 +136,15 @@ body.previewing #preview{display:block}
   <span class="saved" id="saved" aria-live="polite"></span>
   <button class="btn ghost" id="bNew" title="Start a new case (keeps officer, expert and HDD details)">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>New case</button>
-  <button class="btn ghost" id="bOpen" title="Open a saved case file">
+  <button class="btn ghost" id="bOpen" title="Open the case file of an earlier case (in Downloads, same name as its PDF, ending in &quot;case file&quot;) to correct or reprint it">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/></svg>Open case</button>
-  <button class="btn ghost" id="bSave" title="Save this case to a file">
+  <button class="btn ghost" id="bSave" title="Save this case to a case file in Downloads (also saved automatically when the PDF is made)">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg>Save case</button>
   <button class="btn primary" id="bGen">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M6 14h12v7H6z"/></svg>Check &amp; make PDF</button>
   <input type="file" id="fOpen" accept=".json,application/json" hidden>
 </header>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <main>
   <div class="issues" id="issues" role="alert"></div>
@@ -596,19 +601,33 @@ $("#bNew").onclick = ()=>{
   const st = Object.assign({}, S.storage, {mSerial:"", wSerial:""});
   S = blankCase({officer:S.officer, place:S.place, expert:S.expert, storage:st}); renderAll(); persist(); hideIssues(); scrollTo(0,0);
 };
-$("#bSave").onclick = ()=>{
-  const name = `Evidence_${(S.party||"case").replace(/[^A-Za-z0-9]+/g,"_").slice(0,40)}_${S.collDate||"undated"}.json`;
+// The PDF and its case file share one name, so they sit side by side in Downloads.
+const baseName = () => `Digital_Evidence_${(S.party||"case").replace(/[^A-Za-z0-9]+/g,"_").slice(0,40)}_${dmy(S.collDate).replace(/\//g,"-")||"undated"}`;
+let toastTimer;
+function toast(html, ms=12000){ const t=$("#toast"); t.innerHTML=html; t.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"), ms); }
+function saveCaseFile(){
+  const d = new Date(), hm = String(d.getHours()).padStart(2,"0")+"."+String(d.getMinutes()).padStart(2,"0");
+  const name = `${baseName()} - case file ${hm}.json`;   // time in the name: the newest copy is obvious
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:"application/json"}));
   a.download = name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
-};
-$("#bOpen").onclick = ()=> $("#fOpen").click();
+  return name;
+}
+$("#bSave").onclick = ()=>{ const n = saveCaseFile();
+  toast(`Case file saved in your <b>Downloads</b> folder:<br>${esc(n)}<br>To correct or reprint this case later, click <b>Open case</b> and choose this file.`); };
+$("#bOpen").onclick = ()=>{
+  toast(`Choose the <b>case file</b> of the case – it is in your <b>Downloads</b> folder, named like the PDF and ending in <b>“case file”</b>. If there are several, take the latest time.`, 15000);
+  $("#fOpen").click(); };
 $("#fOpen").onchange = e=>{
   const f = e.target.files[0]; if(!f) return;
+  const notCase = /\.pdf$/i.test(f.name)
+    ? "That is the PDF. A PDF cannot be opened into the form – choose the case file with the same name, ending in “case file”, from the Downloads folder."
+    : "This file is not a case file. Choose the file ending in “case file” from the Downloads folder.";
   f.text().then(t=>{
-    let o; try{ o = JSON.parse(t); }catch(err){ alert("This file is not a saved case file."); return; }
-    if(!o || !Array.isArray(o.devices) || !Array.isArray(o.persons)){ alert("This file is not a saved case file."); return; }
+    let o; try{ o = JSON.parse(t); }catch(err){ alert(notCase); return; }
+    if(!o || !Array.isArray(o.devices) || !Array.isArray(o.persons)){ alert(notCase); return; }
     S = Object.assign(blankCase(), o); renderAll(); persist(); hideIssues();
+    toast(`Opened: ${esc(f.name)}`, 6000);
   }); e.target.value = "";
 };
 
@@ -883,10 +902,13 @@ function openPreview(){
   const n = $("#docs").querySelectorAll(".page").length;
   $("#pinfo").textContent = `Preview · ${n} documents · ${S.devices.length} device(s). In the print dialog choose "Save as PDF" (A4, margins: none).`;
   document.body.classList.add("previewing"); scrollTo(0,0);
-  document.title = `Digital_Evidence_${(S.party||"case").replace(/[^A-Za-z0-9]+/g,"_").slice(0,40)}_${dmy(S.collDate).replace(/\//g,"-")}`;
+  document.title = baseName();   // the browser offers this as the PDF's file name
 }
 $("#bBack").onclick = ()=>{ document.body.classList.remove("previewing"); document.title="Digital Evidence Collection Form"; };
-$("#bPrint").onclick = ()=> window.print();
+$("#bPrint").onclick = ()=>{
+  const n = saveCaseFile();   // every PDF gets its case file, so the case can always be reopened
+  $("#pinfo").textContent = `Case file also saved in Downloads: ${n} – keep it with the PDF; use "Open case" with it to correct or reprint later.`;
+  window.print(); };
 
 renderAll();
 // Offline copy: when opened from the website, the browser keeps the form so the link works without internet.
